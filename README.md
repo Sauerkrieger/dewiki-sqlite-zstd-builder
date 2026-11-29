@@ -1,9 +1,26 @@
 # dewiki-sqlite-zstd-builder
 
-A high-performance Python pipeline for building a heavily compressed, fully queryable German Wikipedia SQLite database optimized for offline RAG, local LLMs, and resource-constrained edge devices (Android, Raspberry Pi, embedded).
+A high-performance Python pipeline that turns a MediaWiki XML dump into a single, heavily compressed, fully queryable SQLite database — for offline RAG, local LLMs and resource-constrained edge devices (Android, Raspberry Pi, embedded).
+
+It was built and benchmarked on German Wikipedia, and that reference build is published as a ready-to-use file:
 
 Download Pre-built SQLite Database (~4.83 GB) on Hugging Face:
 https://huggingface.co/datasets/sauerkrieger/dewiki-sqlite-zstd-fts5
+
+## First query in five minutes
+
+```bash
+pip install zstandard
+
+# A) the published build — one 4.83 GB download, cached afterwards
+python examples/query_dewiki.py "Berliner Mauer"
+
+# B) no download: a handful of articles, built by the real pipeline in seconds
+python examples/make_demo.py
+python examples/query_dewiki.py --db examples/demo.db "Mauer"
+```
+
+[SCHEMA.md](SCHEMA.md) documents the tables, the shared zstd frame layout, the `tier` column and the FTS5 trigram caveats (substring matching, 3 characters minimum) — everything needed to query the file from your own code.
 
 
 ## Overview & Problem Statement
@@ -26,6 +43,28 @@ This project solves these issues by pairing **shared Zstandard compression frame
 - **Compact Size:** Compresses all ~2.66M articles of the German Wikipedia into a single ~4.83 GB `.db` file (13,504 chunks).
 
 
+## Scope: which wikis does this work on?
+
+`build_db.py` reads any MediaWiki XML dump (`pages-articles`, one file or the split parts), not only German Wikipedia:
+
+```bash
+python build_db.py --dump enwiki-latest-pages-articles.xml.bz2 --db enwiki.db --level 19
+```
+
+Language-neutral, because that is how it is implemented:
+
+- the streaming parser (namespace-agnostic tag matching, main namespace only), redirect handling (`#REDIRECT` and `#WEITERLEITUNG`) and disambiguation detection;
+- the storage format: shared Zstandard frames, external-content FTS5 index, byte-sliced articles, the `tier` column;
+- the link graph and the in-degree part of the tier decision.
+
+Tuned for German Wikipedia — this is the part to extend for another wiki:
+
+- the appendix sections removed wholesale (`Einzelnachweise`, `Literatur`, `Weblinks`, `Siehe auch`);
+- the maintenance templates that drop a page (`{{Werbung}}`, `{{Belege fehlen}}`, `{{Glaskugel}}`, `{{SLA}}`, `{{URV}}`, …) and their scoping rules;
+- the title heuristics (`Liste von …`, year/date pages, `Folge 3`, `… (Figur)`, reality-TV biography patterns).
+
+An English dump parses and builds with the same command, but until those lists are extended it keeps `List of …` pages and English maintenance banners — expect a larger and noisier database than the German reference build. The filters are plain regex lists at the top of `build_db.py`, so adapting them is a contained change, not a rewrite.
+
 ## Pre-built Database
 
 If you don't want to build the database from raw Wikimedia dumps yourself, you can download the ready-to-use dataset:
@@ -38,6 +77,7 @@ https://huggingface.co/datasets/sauerkrieger/dewiki-sqlite-zstd-fts5
 
 - Python 3.9+
 - SQLite 3.34+ (with FTS5 support enabled)
+- Optional: `pip install .` installs the pipeline as a package and adds the `dewiki-build` and `dewiki-linkgraph` commands
 - Requirements from `requirements.txt`:
 
 ```bash

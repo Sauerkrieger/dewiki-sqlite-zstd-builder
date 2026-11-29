@@ -142,6 +142,18 @@ def test_process_page_rejects_noise(title, raw, reason):
     assert bdb.process_page(title, raw, 10, 0.5) == (None, reason)
 
 
+def test_german_only_filters_document_their_scope():
+    """`Liste von …` is dropped, the English `List of …` is not.
+
+    The document-level filters are German-specific on purpose; this test pins
+    that down so nobody mistakes them for a language-neutral filter.
+    """
+    assert bdb.process_page("Liste von Fluessen", article_body("Fluesse"), 10, 0.5)[1] == \
+        "list-article"
+    assert bdb.process_page("List of rivers", article_body("Rivers"), 10, 0.5)[0] == \
+        "List of rivers"
+
+
 def test_process_page_rejects_link_heavy_pages():
     raw = " ".join(["[[Berlin]]"] * 20) + " " + "wort " * 10
     assert bdb.process_page("Links", raw, 10, 0.5)[1] == "link-heavy"

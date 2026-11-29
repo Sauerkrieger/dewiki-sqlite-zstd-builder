@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dewiki-sqlite-zstd"
+version = "0.2.0"
+description = "Build one heavily compressed, fully queryable SQLite database from a MediaWiki XML dump (shared Zstandard frames + FTS5 trigram index) for offline RAG and local LLMs."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Sauerkrieger" }]
+keywords = ["wikipedia", "sqlite", "zstd", "fts5", "rag", "offline", "mediawiki", "edge-ai"]
+dependencies = ["zstandard>=1.5.0"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Database",
+    "Topic :: Text Processing :: Indexing",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+dewiki-build = "build_db:main"
+dewiki-linkgraph = "build_linkgraph:main"
+
+[project.urls]
+Repository = "https://github.com/Sauerkrieger/dewiki-sqlite-zstd-builder"
+Dataset = "https://huggingface.co/datasets/sauerkrieger/dewiki-sqlite-zstd-fts5"
+
+[tool.setuptools]
+py-modules = [
+    "build_db",
+    "build_linkgraph",
+    "build_symspell_dict",
+    "build_demo_db",
+    "audit_missing_articles",
+    "bench_zstd",
+]
