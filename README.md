@@ -136,9 +136,17 @@ print(article_text[:300])
 
 ## Testing
 
-Run the test suite covering sanitize regexes, template scoping, LinkGraph, tier logic, and end-to-end parallel merging:
+The suite needs `pytest` on top of the runtime dependency:
 
 ```bash
+pip install pytest
 pytest tests/test_pipeline.py
+```
+
+It covers the sanitize regexes, template scoping (`{{Belege fehlen}}`, `{{Zukunft}}`, `{{Veraltet}}`), the Pass-0 LinkGraph (hash/title normalization, redirect resolution, in-degree) and the tier classification, plus an end-to-end run that builds two dump parts, merges them and decodes articles back out of the shared zstd frames. Everything runs off synthetic fixtures — no dump files needed.
+
+## License
+
+Released under the [MIT License](LICENSE).
 
 
